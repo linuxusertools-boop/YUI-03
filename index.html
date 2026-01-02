@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YUI 03 | NEURAL CONTROL CENTER</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;500&display=swap');
+
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --success: #00ffaa;
+            --bg: #010206;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        
+        body { 
+            background: var(--bg); 
+            color: #ececec; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 50%, #0a0c1a 0%, #010206 100%);
+            height: 100vh;
+        }
+
+        /* --- DEKORASI LATAR --- */
+        #star-container { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+        .star { position: absolute; background: #fff; border-radius: 50%; opacity: 0.3; animation: twinkle var(--duration) infinite; }
+        @keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.7; } }
+        
+        .shooting-star {
+            position: absolute; width: 2px; height: 2px; background: #fff;
+            border-radius: 50%; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 10px var(--primary);
+            animation: animate-star 3s linear infinite; z-index: -1; pointer-events: none;
+        }
+        .shooting-star::before {
+            content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+            width: 180px; height: 1px; background: linear-gradient(90deg, var(--primary), transparent);
+        }
+        @keyframes animate-star {
+            0% { transform: rotate(315deg) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: rotate(315deg) translateX(-1000px); opacity: 0; }
+        }
+
+        /* --- POWER INTERFACE --- */
+        #entry-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 30000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: 1s ease;
+        }
+        .hud-decorator {
+            position: absolute; width: 320px; height: 320px;
+            border: 1px solid rgba(0, 242, 255, 0.1); border-radius: 50%;
+            animation: rotate 10s linear infinite; pointer-events: none;
+        }
+        .hud-decorator::before {
+            content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px;
+            background: var(--primary); border-radius: 50%; box-shadow: 0 0 15px var(--primary);
+        }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .power-wrapper { position: relative; z-index: 30001; cursor: pointer; }
+        .power-btn {
+            width: 110px; height: 110px; border-radius: 50%;
+            border: 4px solid var(--primary); background: rgba(0, 242, 255, 0.05);
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.5s; box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+        .power-icon {
+            width: 40px; height: 40px; border: 4px solid var(--primary);
+            border-radius: 50%; border-top-color: transparent; position: relative;
+        }
+        .power-icon::after {
+            content: ''; position: absolute; top: -10px; left: 50%;
+            transform: translateX(-50%); width: 4px; height: 20px;
+            background: var(--primary); border-radius: 2px;
+        }
+        .power-btn:hover { box-shadow: 0 0 60px var(--primary); transform: scale(1.1); }
+        .power-label { margin-top: 40px; font-family: 'Orbitron'; font-size: 14px; letter-spacing: 6px; color: var(--primary); }
+        .power-desc { margin-top: 15px; font-size: 10px; color: rgba(255,255,255,0.4); text-align: center; max-width: 320px; line-height: 1.8; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; }
+
+        /* --- DASHBOARD & SLIDESHOW --- */
+        #dashboard { display: none; opacity: 0; transform: translateY(30px); transition: 2s; padding: 20px; overflow-y: auto; height: 100vh; }
+        #dashboard.active { display: block; opacity: 1; transform: translateY(0); }
+        .max-width { max-width: 800px; margin: 0 auto; }
+
+        .banner-wrap { position: relative; width: 100%; aspect-ratio: 21 / 9; border-radius: 30px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 50px; }
+        .slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.5s ease-in-out; }
+        .slide.active { opacity: 0.6; }
+
+        .hero-info { margin-top: -120px; position: relative; z-index: 10; padding: 0 20px; margin-bottom: 40px; }
+        .hero-info h1 { font-family: 'Orbitron'; font-size: 2.5rem; font-weight: 900; color: #fff; text-shadow: 0 0 15px var(--primary); }
+        
+        /* --- KETERANGAN PORTOFOLIO --- */
+        .ai-portfolio { margin-bottom: 40px; padding: 0 20px; }
+        .ai-title { font-family: 'Orbitron'; font-size: 12px; color: var(--primary); letter-spacing: 3px; margin-bottom: 20px; border-left: 3px solid var(--primary); padding-left: 15px; }
+        .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .ai-card { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); padding: 20px; border-radius: 15px; transition: 0.3s; }
+        .ai-card:hover { border-color: var(--primary); background: rgba(0, 242, 255, 0.05); transform: translateY(-3px); }
+        .ai-card h3 { font-family: 'Orbitron'; font-size: 11px; margin-bottom: 8px; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .ai-card p { font-size: 10px; color: rgba(255, 255, 255, 0.5); line-height: 1.6; }
+
+        /* --- BUTTONS --- */
+        .btn-box { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 30px; }
+        .main-btn { text-decoration: none; padding: 18px; border-radius: 15px; text-align: center; font-family: 'Orbitron'; font-size: 11px; font-weight: 700; border: 1px solid var(--border); color: #fff; transition: 0.4s; background: rgba(255,255,255,0.03); }
+        .btn-channel { border-color: #25d366; color: #25d366; }
+        .btn-wa { background: #fff; color: #000; }
+        .btn-owner { border-color: var(--secondary); color: var(--secondary); }
+        .main-btn:hover { transform: scale(1.02); background: rgba(255,255,255,0.08); }
+
+        /* --- INTRO & CHIBI --- */
+        #intro-screen { position: fixed; inset: 0; background: #000; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: 1.5s; }
+        .peek-box { width: 150px; height: 100px; position: relative; overflow: hidden; }
+        .chibi-img { position: absolute; width: 90px; bottom: -110px; left: 50%; transform: translateX(-50%); mix-blend-mode: lighten; }
+
+        .hud-nav { display: flex; justify-content: space-between; padding: 20px 0; font-family: 'Orbitron'; font-size: 9px; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div id="star-container"></div>
+
+    <div id="entry-overlay">
+        <div class="hud-decorator"></div>
+        <div class="power-wrapper" onclick="igniteSystem()">
+            <div class="power-btn"><div class="power-icon"></div></div>
+        </div>
+        <div class="power-label">SYSTEM OFFLINE</div>
+        <div class="power-desc">SINKRONISASI YUI-03<br>Klik tombol di atas untuk mengakses server KEV.SOFT.</div>
+    </div>
+
+    <div id="intro-screen">
+        <div class="peek-box"><img src="https://img1.pixhost.to/images/11314/677993135_cantarella.jpg" class="chibi-img" id="chibi"></div>
+        <p style="font-family:'Orbitron'; font-size:10px; color:var(--primary); margin-top:20px; letter-spacing:5px;">INITIALIZING...</p>
+    </div>
+
+    <main id="dashboard">
+        <div class="max-width">
+            <nav class="hud-nav">
+                <div>CORE: <span style="color:var(--success)">ACTIVE</span></div>
+                <div id="clock">00:00:00</div>
+            </nav>
+
+            <div class="banner-wrap">
+                <div class="slide active" style="background-image: url('https://img1.pixhost.to/images/11314/677989988_cantarella.jpg');"></div>
+                <div class="slide" style="background-image: url('https://img1.pixhost.to/images/11314/677987481_cantarella.jpg');"></div>
+                <div class="slide" style="background-image: url('https://c.termai.cc/i131/g2Ek.jpg');"></div>
+            </div>
+
+            <div class="hero-info">
+                <h1>YUI ¤ 03</h1>
+                <div id="typewriter" style="color:var(--primary); font-family:'Orbitron'; font-size:12px; letter-spacing:4px; margin-top:10px;"></div>
+            </div>
+
+            <section class="ai-portfolio">
+                <div class="ai-title">KEV.SOFT CAPABILITIES</div>
+                <div class="ai-grid">
+                    <div class="ai-card">
+                        <h3>MULTI-PLATFORM AI</h3>
+                        <p>Satu arsitektur saraf cerdas yang terhubung di WhatsApp, Discord, dan Telegram secara real-time.</p>
+                    </div>
+                    <div class="ai-card">
+                        <h3>ADVANCED MODULES</h3>
+                        <p>Dilengkapi sistem manajemen grup, API multimedia, dan pemrosesan bahasa alami yang sangat canggih.</p>
+                    </div>
+                    <div class="ai-card">
+                        <h3>SEAMLESS SYNC</h3>
+                        <p>Pengalaman interaksi lintas platform tanpa hambatan dengan sinkronisasi database yang stabil.</p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="btn-box">
+                <a href="https://whatsapp.com/channel/0029VbBtesK5kg78mXFRDa3W" target="_blank" class="main-btn btn-channel">WHATSAPP CHANNEL</a>
+                <a href="https://chat.whatsapp.com/KXZ2s6ytKg9Fb8SUUju8Jf" target="_blank" class="main-btn btn-wa">GROUP WA</a>
+                <a href="https://wa.me/628999864414" target="_blank" class="main-btn btn-owner">DEVELOPER</a>
+            </div>
+            
+            <footer style="text-align: center; padding: 60px 0 30px; opacity: 0.2; font-family: 'Orbitron'; font-size: 8px;">KEV.SOFT • 2026</footer>
+        </div>
+    </main>
+
+    <audio id="bgm" loop><source src="https://c.termai.cc/a107/jRg8Bv.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        function initStars() {
+            const container = document.getElementById('star-container');
+            for (let i = 0; i < 70; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 2 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                container.appendChild(star);
+            }
+        }
+
+        function createShootingStar() {
+            const container = document.getElementById('star-container');
+            const star = document.createElement('div');
+            star.className = 'shooting-star';
+            star.style.top = Math.random() * (window.innerHeight/2) + 'px';
+            star.style.left = Math.random() * window.innerWidth + 'px';
+            const dur = Math.random() * 2 + 2;
+            star.style.animationDuration = dur + 's';
+            container.appendChild(star);
+            setTimeout(() => star.remove(), dur * 1000);
+        }
+
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        function autoSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        setInterval(autoSlide, 5000);
+
+        function igniteSystem() {
+            document.getElementById('bgm').play().catch(() => {});
+            document.getElementById('entry-overlay').style.opacity = '0';
+            
+            setTimeout(() => {
+                document.getElementById('entry-overlay').style.display = 'none';
+                const intro = document.getElementById('intro-screen');
+                intro.style.display = 'flex';
+                setTimeout(() => intro.style.opacity = '1', 50);
+
+                document.getElementById('chibi').animate([
+                    { bottom: '-110px' }, { bottom: '0px', offset: 0.3 }, { bottom: '0px', offset: 0.7 }, { bottom: '-110px' }
+                ], { duration: 4000, fill: 'forwards' });
+            }, 1000);
+
+            setTimeout(() => {
+                document.getElementById('intro-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('intro-screen').style.display = 'none';
+                    document.getElementById('dashboard').classList.add('active');
+                    startTypewriter();
+                }, 1000);
+            }, 5500);
+        }
+
+        function startTypewriter() {
+            const words = ["NEURAL LINK ACTIVE", "MULTI-PLATFORM AI", "WHATSAPP • DISCORD • TELEGRAM"];
+            let i = 0, j = 0, target = document.getElementById('typewriter');
+            function type() {
+                if (j < words[i].length) {
+                    target.innerHTML += words[i][j++];
+                    setTimeout(type, 100);
+                } else {
+                    setTimeout(() => { target.innerHTML = ""; j = 0; i = (i + 1) % words.length; type(); }, 2000);
+                }
+            }
+            type();
+        }
+
+        setInterval(() => {
+            const clk = document.getElementById('clock');
+            if(clk) clk.innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        initStars();
+        setInterval(createShootingStar, 4000);
+    </script>
+</body>
+</html>
